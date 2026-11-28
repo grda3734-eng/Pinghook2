@@ -60,6 +60,7 @@ object TunnelStateHolder {
             putExtra(PingHookVpnService.EXTRA_DOH_URL, dnsProfile.dohUrl)
             putExtra(PingHookVpnService.EXTRA_DOT_HOST, dnsProfile.dotHostname)
             putExtra(PingHookVpnService.EXTRA_FALLBACK_IP, dnsProfile.primaryIp)
+            putExtra(PingHookVpnService.EXTRA_SECONDARY_IP, dnsProfile.secondaryIp)
             putExtra(PingHookVpnService.EXTRA_INITIAL_PING, initialPingMs)
             if (relay != null) {
                 putExtra(PingHookVpnService.EXTRA_RELAY_NAME, relay.name)

@@ -53,6 +53,11 @@
     <string name="select_dns_title">Select DNS Server</string>
     <string name="auto_fastest_label">Auto Fastest (Radar DoH)</string>
     <string name="custom_dns_tag">Custom</string>
+    <string name="anti_sanction_tag">Anti-Sanction</string>
+    <string name="dns_filter_all">All</string>
+    <string name="dns_filter_anti_sanction">Anti-Sanction</string>
+    <string name="dns_filter_global">Global</string>
+    <string name="dns_count_subtitle">%1$d verified servers available</string>
 
     <!-- Connecting & Connected -->
     <string name="connecting_title">Optimizing Route</string>

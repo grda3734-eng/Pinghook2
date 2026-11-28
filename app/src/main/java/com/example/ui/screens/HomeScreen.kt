@@ -89,145 +89,150 @@ fun HomeScreen(
             .background(colors.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 680.dp)
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-            PingHookBrandHeader()
-            Spacer(modifier = Modifier.height(10.dp))
-            NetworkTransportPill(
-                transportType = transportType,
-                lowLatencyWifiEnabled = lowLatencyWifiEnabled
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box {
-                SearchFieldBar(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    placeholder = stringResource(R.string.search_added_games),
-                    testTag = "home_search_input",
-                    showFilterButton = true,
-                    onFilterClick = { sortMenuExpanded = true }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Spacer(modifier = Modifier.height(16.dp))
+                PingHookBrandHeader()
+                Spacer(modifier = Modifier.height(10.dp))
+                NetworkTransportPill(
+                    transportType = transportType,
+                    lowLatencyWifiEnabled = lowLatencyWifiEnabled
                 )
-                DropdownMenu(
-                    expanded = sortMenuExpanded,
-                    onDismissRequest = { sortMenuExpanded = false },
-                    containerColor = colors.cardSurface
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.sort_by_name),
-                                color = if (sortMode == GameSortMode.NAME) colors.ctaGreen else colors.textPrimary
-                            )
-                        },
-                        onClick = {
-                            onSortModeChange(GameSortMode.NAME)
-                            sortMenuExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.sort_by_ping),
-                                color = if (sortMode == GameSortMode.LOWEST_PING) colors.ctaGreen else colors.textPrimary
-                            )
-                        },
-                        onClick = {
-                            onSortModeChange(GameSortMode.LOWEST_PING)
-                            sortMenuExpanded = false
-                        }
-                    )
-                }
-            }
+                Spacer(modifier = Modifier.height(12.dp))
 
-            AnimatedVisibility(visible = tunnelState is TunnelState.Connected) {
-                val connected = tunnelState as? TunnelState.Connected
-                if (connected != null) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    ActiveTunnelBanner(
-                        connected = connected,
-                        onStopClick = onStopTunnelClick,
-                        onOpenGameDetail = { onGameClick(connected.packageName) }
+                Box {
+                    SearchFieldBar(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        placeholder = stringResource(R.string.search_added_games),
+                        testTag = "home_search_input",
+                        showFilterButton = true,
+                        onFilterClick = { sortMenuExpanded = true }
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            if (!hasAnySavedGames) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyGamepadHero()
-                }
-            } else if (games.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.no_matching_games),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.textSecondary
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 92.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(games, key = { it.packageName }) { game ->
-                        val isActiveGame = (tunnelState as? TunnelState.Connected)?.packageName == game.packageName
-                        val activePing = if (isActiveGame) {
-                            (tunnelState as TunnelState.Connected).pingMs
-                        } else {
-                            game.lastPingMs
-                        }
-                        GameListCard(
-                            game = game,
-                            displayPingMs = activePing,
-                            isActiveTunnel = isActiveGame,
-                            onClick = { onGameClick(game.packageName) }
+                    DropdownMenu(
+                        expanded = sortMenuExpanded,
+                        onDismissRequest = { sortMenuExpanded = false },
+                        containerColor = colors.cardSurface
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.sort_by_name),
+                                    color = if (sortMode == GameSortMode.NAME) colors.ctaGreen else colors.textPrimary
+                                )
+                            },
+                            onClick = {
+                                onSortModeChange(GameSortMode.NAME)
+                                sortMenuExpanded = false
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.sort_by_ping),
+                                    color = if (sortMode == GameSortMode.LOWEST_PING) colors.ctaGreen else colors.textPrimary
+                                )
+                            },
+                            onClick = {
+                                onSortModeChange(GameSortMode.LOWEST_PING)
+                                sortMenuExpanded = false
+                            }
                         )
                     }
                 }
-            }
-        }
 
-        FloatingActionButton(
-            onClick = onAddGamesClick,
-            shape = CircleShape,
-            containerColor = colors.ctaGreen,
-            contentColor = colors.onAccent,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 20.dp)
-                .size(56.dp)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = CircleShape,
-                    ambientColor = colors.ctaGreen,
-                    spotColor = colors.ctaGreen
+                AnimatedVisibility(visible = tunnelState is TunnelState.Connected) {
+                    val connected = tunnelState as? TunnelState.Connected
+                    if (connected != null) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        ActiveTunnelBanner(
+                            connected = connected,
+                            onStopClick = onStopTunnelClick,
+                            onOpenGameDetail = { onGameClick(connected.packageName) }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                if (!hasAnySavedGames) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyGamepadHero()
+                    }
+                } else if (games.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_matching_games),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.textSecondary
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 92.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(games, key = { it.packageName }) { game ->
+                            val isActiveGame = (tunnelState as? TunnelState.Connected)?.packageName == game.packageName
+                            val activePing = if (isActiveGame) {
+                                (tunnelState as TunnelState.Connected).pingMs
+                            } else {
+                                game.lastPingMs
+                            }
+                            GameListCard(
+                                game = game,
+                                displayPingMs = activePing,
+                                isActiveTunnel = isActiveGame,
+                                onClick = { onGameClick(game.packageName) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            FloatingActionButton(
+                onClick = onAddGamesClick,
+                shape = CircleShape,
+                containerColor = colors.ctaGreen,
+                contentColor = colors.onAccent,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 20.dp)
+                    .size(56.dp)
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = CircleShape,
+                        ambientColor = colors.ctaGreen,
+                        spotColor = colors.ctaGreen
+                    )
+                    .testTag("add_game_fab")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.add_game_cd),
+                    modifier = Modifier.size(26.dp)
                 )
-                .testTag("add_game_fab")
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.add_game_cd),
-                modifier = Modifier.size(26.dp)
-            )
+            }
         }
     }
 }

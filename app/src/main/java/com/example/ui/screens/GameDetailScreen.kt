@@ -14,17 +14,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -108,6 +110,12 @@ private enum class PendingPermissionStep {
     NOTIFICATION,
     BATTERY,
     VPN
+}
+
+private enum class DnsDialogFilter {
+    ALL,
+    ANTI_SANCTION,
+    GLOBAL
 }
 
 @Composable
@@ -254,7 +262,11 @@ fun GameDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(
+                                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                                )
+                            )
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -265,7 +277,7 @@ fun GameDetailScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, colors.error.copy(alpha = 0.65f)),
                                 modifier = Modifier
-                                    .widthIn(max = 600.dp)
+                                    .widthIn(max = 640.dp)
                                     .fillMaxWidth()
                                     .height(46.dp)
                                     .testTag("disconnect_tunnel_button")
@@ -286,7 +298,7 @@ fun GameDetailScreen(
                                 contentColor = colors.onAccent
                             ),
                             modifier = Modifier
-                                .widthIn(max = 600.dp)
+                                .widthIn(max = 640.dp)
                                 .fillMaxWidth()
                                 .height(50.dp)
                                 .testTag("start_tunnel_button")
@@ -312,12 +324,16 @@ fun GameDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding(),
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    )
+                ),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = 680.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
@@ -973,15 +989,28 @@ fun GameDetailScreen(
     }
 
     if (showDnsSelectorDialog) {
+        var dnsFilter by remember { mutableStateOf(DnsDialogFilter.ALL) }
         val benchmarkById = remember(dnsRaceResults) {
             dnsRaceResults.associateBy { it.profile.id }
         }
-        val sortedProfiles = remember(allDnsProfiles, benchmarkById) {
+        val filteredProfiles = remember(allDnsProfiles, dnsFilter) {
+            when (dnsFilter) {
+                DnsDialogFilter.ALL -> allDnsProfiles
+                DnsDialogFilter.ANTI_SANCTION -> allDnsProfiles.filter {
+                    it.isAntiSanction || it.isCustom
+                }
+                DnsDialogFilter.GLOBAL -> allDnsProfiles.filter {
+                    !it.isAntiSanction || it.isCustom
+                }
+            }
+        }
+        val sortedProfiles = remember(filteredProfiles, benchmarkById) {
             if (benchmarkById.isEmpty()) {
-                allDnsProfiles
+                filteredProfiles
             } else {
-                allDnsProfiles.sortedWith(
+                filteredProfiles.sortedWith(
                     compareBy<DnsServerProfile>(
+                        { it.id != BuiltInDnsProfiles.AUTO_FASTEST_ID },
                         { !(benchmarkById[it.id]?.unblocked ?: false) },
                         { benchmarkById[it.id]?.latencyMs ?: Int.MAX_VALUE }
                     )
@@ -989,8 +1018,13 @@ fun GameDetailScreen(
             }
         }
 
+        val verifiedCount = remember(allDnsProfiles) {
+            allDnsProfiles.count { it.id != BuiltInDnsProfiles.AUTO_FASTEST_ID }
+        }
+
         PingHookDialogContainer(
             title = stringResource(R.string.select_dns_title),
+            subtitle = stringResource(R.string.dns_count_subtitle, verifiedCount),
             onDismiss = { showDnsSelectorDialog = false }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1034,9 +1068,34 @@ fun GameDetailScreen(
                     }
                 }
 
+                AnimatedSegmentedSelector(
+                    options = listOf(
+                        SegmentedOption(
+                            value = DnsDialogFilter.ALL,
+                            label = stringResource(R.string.dns_filter_all),
+                            testTag = "dns_filter_all"
+                        ),
+                        SegmentedOption(
+                            value = DnsDialogFilter.ANTI_SANCTION,
+                            label = stringResource(R.string.dns_filter_anti_sanction),
+                            testTag = "dns_filter_anti_sanction"
+                        ),
+                        SegmentedOption(
+                            value = DnsDialogFilter.GLOBAL,
+                            label = stringResource(R.string.dns_filter_global),
+                            testTag = "dns_filter_global"
+                        )
+                    ),
+                    selected = dnsFilter,
+                    onSelect = { dnsFilter = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    pillColor = colors.ctaGreen,
+                    height = 32.dp
+                )
+
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.heightIn(max = 320.dp)
+                    modifier = Modifier.heightIn(max = 360.dp)
                 ) {
                     items(sortedProfiles, key = { it.id }) { profile ->
                         val isSelected = profile.id == game.dnsPresetId
@@ -1070,6 +1129,21 @@ fun GameDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
+                                        if (profile.isAntiSanction && profile.id != BuiltInDnsProfiles.AUTO_FASTEST_ID) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = colors.ctaGreen.copy(alpha = 0.16f)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.anti_sanction_tag),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = colors.ctaGreen,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
                                         if (profile.isCustom) {
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Surface(
@@ -1080,6 +1154,7 @@ fun GameDetailScreen(
                                                     text = stringResource(R.string.custom_dns_tag),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = colors.accent,
+                                                    maxLines = 1,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }

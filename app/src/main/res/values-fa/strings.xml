@@ -53,6 +53,11 @@
     <string name="select_dns_title">انتخاب سرور DNS</string>
     <string name="auto_fastest_label">خودکار سریع‌ترین (Radar DoH)</string>
     <string name="custom_dns_tag">سفارشی</string>
+    <string name="anti_sanction_tag">تحریم‌شکن</string>
+    <string name="dns_filter_all">همه</string>
+    <string name="dns_filter_anti_sanction">تحریم‌شکن</string>
+    <string name="dns_filter_global">جهانی</string>
+    <string name="dns_count_subtitle">%1$d سرور تست‌شده و آماده</string>
 
     <!-- Connecting & Connected -->
     <string name="connecting_title">بهینه‌سازی مسیر</string>

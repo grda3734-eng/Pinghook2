@@ -29,16 +29,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +61,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -373,7 +379,9 @@ private fun MainTabsScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        val useRail = maxWidth >= 600.dp
+        // Use NavigationRail only on Expanded (>= 840dp) or wide landscape (>= 600dp && landscape),
+        // keeping the familiar BottomBar on portrait phones and portrait tablets.
+        val useRail = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxWidth > maxHeight)
 
         Row(modifier = Modifier.fillMaxSize()) {
             if (useRail) {
@@ -381,12 +389,19 @@ private fun MainTabsScreen(
                     currentPage = pagerState.currentPage,
                     onSelectPage = selectTab
                 )
+                VerticalDivider(color = colors.border.copy(alpha = 0.85f))
             }
 
             Scaffold(
                 modifier = Modifier.weight(1f),
                 containerColor = colors.background,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                contentWindowInsets = if (useRail) {
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.End
+                    )
+                } else {
+                    WindowInsets(0, 0, 0, 0)
+                },
                 bottomBar = {
                     if (!useRail) {
                         PingHookBottomBar(
@@ -397,6 +412,18 @@ private fun MainTabsScreen(
                     }
                 }
             ) { innerPadding ->
+                val contentSafeModifier = Modifier
+                    .statusBarsPadding()
+                    .let { base ->
+                        if (useRail) {
+                            base
+                        } else {
+                            base.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            )
+                        }
+                    }
+
                 HorizontalPager(
                     state = pagerState,
                     beyondViewportPageCount = 1,
@@ -428,7 +455,7 @@ private fun MainTabsScreen(
                                 onAddGamesClick = onAddGamesClick,
                                 onGameClick = onGameClick,
                                 onStopTunnelClick = onStopTunnelClick,
-                                modifier = Modifier.statusBarsPadding()
+                                modifier = contentSafeModifier
                             )
                         }
 
@@ -454,7 +481,7 @@ private fun MainTabsScreen(
                                 onTestRelay = viewModel::testRelay,
                                 onDeleteRelay = viewModel::deleteRelay,
                                 onAboutClick = onAboutClick,
-                                modifier = Modifier.statusBarsPadding()
+                                modifier = contentSafeModifier
                             )
                         }
                     }
@@ -475,52 +502,66 @@ private fun PingHookBottomBar(
         color = colors.bottomBar,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = colors.border)
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-            ) {
-                val tabWidth = maxWidth / 2
-                val indicatorWidth = 48.dp
-                val progress = (currentPage + currentPageOffsetFraction).coerceIn(0f, 1f)
-                val indicatorOffset = (tabWidth - indicatorWidth) / 2 + (tabWidth * progress)
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    BottomNavTabItem(
-                        label = stringResource(R.string.nav_home),
-                        selected = currentPage == 0,
-                        selectedIcon = Icons.Rounded.Home,
-                        unselectedIcon = Icons.Outlined.Home,
-                        onClick = { onSelectPage(0) },
-                        testTag = "nav_home_tab",
-                        modifier = Modifier.weight(1f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
                     )
-                    BottomNavTabItem(
-                        label = stringResource(R.string.nav_settings),
-                        selected = currentPage == 1,
-                        selectedIcon = Icons.Rounded.Settings,
-                        unselectedIcon = Icons.Outlined.Settings,
-                        onClick = { onSelectPage(1) },
-                        testTag = "nav_settings_tab",
-                        modifier = Modifier.weight(1f)
+                )
+        ) {
+            HorizontalDivider(color = colors.border)
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                ) {
+                    val tabWidth = maxWidth / 2
+                    val indicatorWidth = 48.dp
+                    val progress = (currentPage + currentPageOffsetFraction).coerceIn(0f, 1f)
+                    val indicatorOffset = (tabWidth - indicatorWidth) / 2 + (tabWidth * progress)
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BottomNavTabItem(
+                            label = stringResource(R.string.nav_home),
+                            selected = currentPage == 0,
+                            selectedIcon = Icons.Rounded.Home,
+                            unselectedIcon = Icons.Outlined.Home,
+                            onClick = { onSelectPage(0) },
+                            testTag = "nav_home_tab",
+                            modifier = Modifier.weight(1f)
+                        )
+                        BottomNavTabItem(
+                            label = stringResource(R.string.nav_settings),
+                            selected = currentPage == 1,
+                            selectedIcon = Icons.Rounded.Settings,
+                            unselectedIcon = Icons.Outlined.Settings,
+                            onClick = { onSelectPage(1) },
+                            testTag = "nav_settings_tab",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = indicatorOffset)
+                            .width(indicatorWidth)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                            .background(colors.accent)
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = indicatorOffset)
-                        .width(indicatorWidth)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                        .background(colors.accent)
-                )
             }
         }
     }
@@ -578,12 +619,15 @@ private fun PingHookNavigationRail(
     val colors = LocalPingHookColors.current
     NavigationRail(
         containerColor = colors.bottomBar,
-        modifier = Modifier.statusBarsPadding()
+        windowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Vertical + WindowInsetsSides.Start
+        )
     ) {
         Spacer(modifier = Modifier.height(16.dp))
         NavigationRailItem(
             selected = currentPage == 0,
             onClick = { onSelectPage(0) },
+            modifier = Modifier.testTag("nav_home_tab"),
             icon = {
                 Icon(
                     imageVector = if (currentPage == 0) {
@@ -606,6 +650,7 @@ private fun PingHookNavigationRail(
         NavigationRailItem(
             selected = currentPage == 1,
             onClick = { onSelectPage(1) },
+            modifier = Modifier.testTag("nav_settings_tab"),
             icon = {
                 Icon(
                     imageVector = if (currentPage == 1) {

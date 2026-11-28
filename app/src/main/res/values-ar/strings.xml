@@ -50,6 +50,11 @@
     <string name="select_dns_title">اختر خادم DNS</string>
     <string name="auto_fastest_label">الأسرع تلقائياً (Radar DoH)</string>
     <string name="custom_dns_tag">مخصص</string>
+    <string name="anti_sanction_tag">كسر الحظر</string>
+    <string name="dns_filter_all">الكل</string>
+    <string name="dns_filter_anti_sanction">كسر الحظر</string>
+    <string name="dns_filter_global">عالمي</string>
+    <string name="dns_count_subtitle">%1$d خادم موثق متاح</string>
 
     <string name="connecting_title">تحسين المسار</string>
     <string name="step_probing">قياس أقل خوادم DNS تأخيراً…</string>

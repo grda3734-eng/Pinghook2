@@ -16,20 +16,29 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class NetworkDiagnostics {
 
     private val probeResolver = EncryptedDnsResolver(
         protectSocket = { true },
-        protectDatagram = { true }
+        protectDatagram = { true },
+        timeoutMs = 2000L
     )
 
     suspend fun measureEndpoint(
         profile: DnsServerProfile,
         preferDotPort: Boolean
     ): NetworkMetrics = withContext(Dispatchers.IO) {
-        val port = if (preferDotPort && profile.dotHostname.isNotBlank()) 853 else 443
+        val hasEncryptedEndpoint = profile.dohUrl.isNotBlank() || profile.dotHostname.isNotBlank()
+        val port = when {
+            !hasEncryptedEndpoint -> 53
+            preferDotPort && profile.dotHostname.isNotBlank() -> 853
+            profile.dohUrl.isNotBlank() -> 443
+            else -> 853
+        }
         val host = when {
+            !hasEncryptedEndpoint -> profile.primaryIp
             preferDotPort && profile.dotHostname.isNotBlank() -> profile.dotHostname
             profile.primaryIp.isNotBlank() -> profile.primaryIp
             else -> extractHostFromUrl(profile.dohUrl)
@@ -42,6 +51,8 @@ class NetworkDiagnostics {
         repeat(totalProbes) { attempt ->
             val rtt = probeTcp(host, port, timeoutMs = 1500)
                 ?: probeTcp(profile.primaryIp.ifBlank { host }, 53, timeoutMs = 1500)
+                ?: profile.secondaryIp.takeIf { it.isNotBlank() && it != profile.primaryIp }
+                    ?.let { probeTcp(it, 53, timeoutMs = 1200) }
             if (rtt != null) {
                 samples.add(rtt.coerceAtLeast(1))
             } else {
@@ -86,10 +97,41 @@ class NetworkDiagnostics {
 
     suspend fun quickProbeMs(profile: DnsServerProfile, preferDotPort: Boolean): Int? =
         withContext(Dispatchers.IO) {
-            val port = if (preferDotPort && profile.dotHostname.isNotBlank()) 853 else 443
+            val hasEncryptedEndpoint = profile.dohUrl.isNotBlank() || profile.dotHostname.isNotBlank()
+            val port = when {
+                !hasEncryptedEndpoint -> 53
+                preferDotPort && profile.dotHostname.isNotBlank() -> 853
+                profile.dohUrl.isNotBlank() -> 443
+                else -> 853
+            }
             val host = profile.primaryIp.ifBlank { extractHostFromUrl(profile.dohUrl) }
             probeTcp(host, port, 1200) ?: probeTcp(host, 53, 1200)
         }
+
+    private fun resolveBestEffort(
+        profile: DnsServerProfile,
+        preferDot: Boolean,
+        query: ByteArray
+    ): ByteArray? {
+        val primaryReply = if (preferDot) {
+            profile.dotHostname.takeIf { it.isNotBlank() }?.let {
+                probeResolver.resolveViaDoT(it, profile.primaryIp, query)
+            } ?: profile.dohUrl.takeIf { it.isNotBlank() }?.let {
+                probeResolver.resolveViaDoH(it, query)
+            }
+        } else {
+            profile.dohUrl.takeIf { it.isNotBlank() }?.let {
+                probeResolver.resolveViaDoH(it, query)
+            } ?: profile.dotHostname.takeIf { it.isNotBlank() }?.let {
+                probeResolver.resolveViaDoT(it, profile.primaryIp, query)
+            }
+        }
+        if (primaryReply != null) return primaryReply
+
+        return probeResolver.resolveViaUdpFallback(profile.primaryIp, query)
+            ?: profile.secondaryIp.takeIf { it.isNotBlank() && it != profile.primaryIp }
+                ?.let { probeResolver.resolveViaUdpFallback(it, query) }
+    }
 
     suspend fun pickFastestProfile(
         candidates: List<DnsServerProfile>,
@@ -104,16 +146,19 @@ class NetworkDiagnostics {
 
         val results = concrete.map { profile ->
             async(Dispatchers.IO) {
-                val start = SystemClock.elapsedRealtime()
-                val reply = if (preferDotPort && profile.dotHostname.isNotBlank()) {
-                    probeResolver.resolveViaDoT(profile.dotHostname, profile.primaryIp, dnsQuery)
-                } else {
-                    probeResolver.resolveViaDoH(profile.dohUrl, dnsQuery)
+                val measured = withTimeoutOrNull(2600L) {
+                    val start = SystemClock.elapsedRealtime()
+                    val reply = resolveBestEffort(profile, preferDotPort, dnsQuery)
+                    val elapsed = (SystemClock.elapsedRealtime() - start).toInt().coerceAtLeast(1)
+                    val valid = reply != null && DnsPacketCodec.hasValidNonSinkholeAnswer(reply)
+                    val fallbackRtt = if (valid) {
+                        elapsed
+                    } else {
+                        quickProbeMs(profile, preferDotPort) ?: Int.MAX_VALUE
+                    }
+                    Triple(profile, valid, fallbackRtt)
                 }
-                val elapsed = (SystemClock.elapsedRealtime() - start).toInt().coerceAtLeast(1)
-                val valid = reply != null && DnsPacketCodec.hasValidNonSinkholeAnswer(reply)
-                val fallbackRtt = if (valid) elapsed else (quickProbeMs(profile, preferDotPort) ?: Int.MAX_VALUE)
-                Triple(profile, valid, fallbackRtt)
+                measured ?: Triple(profile, false, Int.MAX_VALUE)
             }
         }.awaitAll()
 
@@ -130,24 +175,26 @@ class NetworkDiagnostics {
         val domain = SplitDnsRules.probeDomainForGame(gamePackageName)
         val query = DnsPacketCodec.buildDomainQueryPacket(domain)
         val concrete = profiles.filter { it.id != "auto_fastest" }
+        val preferDot = protocol == DnsProtocol.DOT
 
         concrete.map { profile ->
             async(Dispatchers.IO) {
-                val start = SystemClock.elapsedRealtime()
-                val reply = if (protocol == DnsProtocol.DOT && profile.dotHostname.isNotBlank()) {
-                    probeResolver.resolveViaDoT(profile.dotHostname, profile.primaryIp, query)
-                } else if (profile.dohUrl.isNotBlank()) {
-                    probeResolver.resolveViaDoH(profile.dohUrl, query)
-                } else {
-                    probeResolver.resolveViaUdpFallback(profile.primaryIp, query)
+                val raced = withTimeoutOrNull(2600L) {
+                    val start = SystemClock.elapsedRealtime()
+                    val reply = resolveBestEffort(profile, preferDot, query)
+                    val rtt = (SystemClock.elapsedRealtime() - start).toInt().coerceAtLeast(1)
+                    val unblocked = reply != null && DnsPacketCodec.hasValidNonSinkholeAnswer(reply)
+                    val latency = if (reply != null) rtt else quickProbeMs(profile, preferDot)
+                    DnsBenchmarkResult(
+                        profile = profile,
+                        latencyMs = latency,
+                        unblocked = unblocked
+                    )
                 }
-                val rtt = (SystemClock.elapsedRealtime() - start).toInt().coerceAtLeast(1)
-                val unblocked = reply != null && DnsPacketCodec.hasValidNonSinkholeAnswer(reply)
-                val latency = if (reply != null) rtt else quickProbeMs(profile, protocol == DnsProtocol.DOT)
-                DnsBenchmarkResult(
+                raced ?: DnsBenchmarkResult(
                     profile = profile,
-                    latencyMs = latency,
-                    unblocked = unblocked
+                    latencyMs = null,
+                    unblocked = false
                 )
             }
         }.awaitAll().sortedWith(

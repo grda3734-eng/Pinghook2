@@ -43,15 +43,16 @@ class ProtectedSocketFactory(
 
 class EncryptedDnsResolver(
     private val protectSocket: (Socket) -> Boolean,
-    private val protectDatagram: (DatagramSocket) -> Boolean
+    private val protectDatagram: (DatagramSocket) -> Boolean,
+    private val timeoutMs: Long = 4000L
 ) {
     private val dnsMessageMediaType = "application/dns-message".toMediaType()
 
     private val okHttpClient = OkHttpClient.Builder()
         .socketFactory(ProtectedSocketFactory(protectSocket))
-        .connectTimeout(4, TimeUnit.SECONDS)
-        .readTimeout(4, TimeUnit.SECONDS)
-        .writeTimeout(4, TimeUnit.SECONDS)
+        .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -80,16 +81,17 @@ class EncryptedDnsResolver(
         val targetHost = dotHost.ifBlank { fallbackIp }
         if (targetHost.isBlank()) return null
 
+        val timeoutInt = timeoutMs.toInt().coerceAtLeast(1000)
         var sslSocket: SSLSocket? = null
         return try {
             val baseFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
             val rawSocket = Socket()
             protectSocket(rawSocket)
-            rawSocket.soTimeout = 4000
-            rawSocket.connect(java.net.InetSocketAddress(targetHost, 853), 4000)
+            rawSocket.soTimeout = timeoutInt
+            rawSocket.connect(java.net.InetSocketAddress(targetHost, 853), timeoutInt)
 
             sslSocket = baseFactory.createSocket(rawSocket, targetHost, 853, true) as SSLSocket
-            sslSocket.soTimeout = 4000
+            sslSocket.soTimeout = timeoutInt
             sslSocket.startHandshake()
 
             val out = sslSocket.outputStream
@@ -132,11 +134,12 @@ class EncryptedDnsResolver(
 
     fun resolveViaUdpFallback(dnsIp: String, query: ByteArray): ByteArray? {
         if (dnsIp.isBlank()) return null
+        val timeoutInt = timeoutMs.toInt().coerceAtLeast(1000)
         var socket: DatagramSocket? = null
         return try {
             socket = DatagramSocket()
             protectDatagram(socket)
-            socket.soTimeout = 3000
+            socket.soTimeout = timeoutInt
             val addr = InetAddress.getByName(dnsIp)
             socket.send(DatagramPacket(query, query.size, addr, 53))
             val buffer = ByteArray(4096)

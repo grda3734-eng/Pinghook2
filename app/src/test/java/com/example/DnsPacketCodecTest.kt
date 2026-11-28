@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.model.BuiltInDnsProfiles
 import com.example.network.DnsPacketCodec
 import com.example.network.RelaySupport
 import com.example.network.SplitDnsRules
@@ -111,6 +112,28 @@ class DnsPacketCodecTest {
         assertTrue(SplitDnsRules.isSanctionedOrAuthDomain("auth.riotgames.com"))
         assertTrue(SplitDnsRules.isSanctionedOrAuthDomain("login.epicgames.com"))
         assertFalse(SplitDnsRules.isSanctionedOrAuthDomain("static.cdn.example.org"))
+    }
+
+    @Test
+    fun `BuiltInDnsProfiles contains valid unique verified presets`() {
+        val presets = BuiltInDnsProfiles.presets
+        assertTrue("Expected at least 25 concrete DNS presets", presets.size >= 26)
+        assertEquals(presets.size, presets.map { it.id }.distinct().size)
+
+        val ipv4Regex = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+        presets.forEach { profile ->
+            assertTrue("Missing name for ${profile.id}", profile.name.isNotBlank())
+            assertTrue("Invalid primaryIp for ${profile.id}", ipv4Regex.matches(profile.primaryIp))
+            assertTrue("Invalid secondaryIp for ${profile.id}", ipv4Regex.matches(profile.secondaryIp))
+            assertTrue(
+                "Preset ${profile.id} must define an endpoint",
+                profile.dohUrl.isNotBlank() || profile.dotHostname.isNotBlank() || profile.primaryIp.isNotBlank()
+            )
+        }
+
+        assertEquals("shelter_gaming", BuiltInDnsProfiles.findById("shelter_gaming", emptyList()).id)
+        assertEquals("dns4eu_unfiltered", BuiltInDnsProfiles.findById("dns4eu_unfiltered", emptyList()).id)
+        assertEquals("controld_unfiltered", BuiltInDnsProfiles.findById("controld_unfiltered", emptyList()).id)
     }
 
     private fun buildMinimalAResponse(query: ByteArray, ip: ByteArray): ByteArray {

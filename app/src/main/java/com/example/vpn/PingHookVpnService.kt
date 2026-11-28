@@ -53,6 +53,7 @@ class PingHookVpnService : VpnService() {
         const val EXTRA_DOH_URL = "extra_doh_url"
         const val EXTRA_DOT_HOST = "extra_dot_host"
         const val EXTRA_FALLBACK_IP = "extra_fallback_ip"
+        const val EXTRA_SECONDARY_IP = "extra_secondary_ip"
         const val EXTRA_INITIAL_PING = "extra_initial_ping"
 
         const val EXTRA_RELAY_NAME = "extra_relay_name"
@@ -106,7 +107,8 @@ class PingHookVpnService : VpnService() {
         val dnsName = intent.getStringExtra(EXTRA_DNS_NAME).orEmpty().ifBlank { "Radar DoH" }
         val dohUrl = intent.getStringExtra(EXTRA_DOH_URL).orEmpty()
         val dotHost = intent.getStringExtra(EXTRA_DOT_HOST).orEmpty()
-        val fallbackIp = intent.getStringExtra(EXTRA_FALLBACK_IP).orEmpty().ifBlank { "10.202.10.10" }
+        val fallbackIp = intent.getStringExtra(EXTRA_FALLBACK_IP).orEmpty().ifBlank { "10.202.10.202" }
+        val secondaryIp = intent.getStringExtra(EXTRA_SECONDARY_IP).orEmpty()
         val initialPing = intent.getIntExtra(EXTRA_INITIAL_PING, 42)
 
         val relayName = intent.getStringExtra(EXTRA_RELAY_NAME)?.takeIf { it.isNotBlank() }
@@ -135,6 +137,7 @@ class PingHookVpnService : VpnService() {
             dohUrl = dohUrl,
             dotHost = dotHost,
             fallbackIp = fallbackIp,
+            secondaryIp = secondaryIp,
             relayName = relayName,
             relayType = relayType,
             relayHost = relayHost,
@@ -203,6 +206,7 @@ class PingHookVpnService : VpnService() {
         dohUrl: String,
         dotHost: String,
         fallbackIp: String,
+        secondaryIp: String,
         relayName: String?,
         relayType: RelayType,
         relayHost: String,
@@ -283,6 +287,7 @@ class PingHookVpnService : VpnService() {
                 dohUrl = dohUrl,
                 dotHost = dotHost,
                 fallbackIp = fallbackIp,
+                secondaryIp = secondaryIp,
                 useSocks5Relay = useSocks5Relay,
                 relayHost = relayHost,
                 relayPort = relayPort,
@@ -298,7 +303,7 @@ class PingHookVpnService : VpnService() {
             dohUrl = dohUrl,
             dotHostname = dotHost,
             primaryIp = fallbackIp,
-            secondaryIp = fallbackIp
+            secondaryIp = secondaryIp.ifBlank { fallbackIp }
         )
 
         pingMonitorJob = serviceScope.launch {
@@ -352,6 +357,7 @@ class PingHookVpnService : VpnService() {
         dohUrl: String,
         dotHost: String,
         fallbackIp: String,
+        secondaryIp: String,
         useSocks5Relay: Boolean,
         relayHost: String,
         relayPort: Int,
@@ -382,6 +388,7 @@ class PingHookVpnService : VpnService() {
                 val targetDoh = if (useAntiSanctionPath) dohUrl else FAST_LOCAL_DOH
                 val targetDot = if (useAntiSanctionPath) dotHost else FAST_LOCAL_DOT
                 val targetIp = if (useAntiSanctionPath) fallbackIp else FAST_LOCAL_IP
+                val altIp = if (useAntiSanctionPath) secondaryIp else "1.0.0.1"
 
                 val dnsReply = (if (useSocks5Relay && useAntiSanctionPath) {
                     RelaySupport.resolveDnsOverSocks5Tcp(
@@ -398,11 +405,15 @@ class PingHookVpnService : VpnService() {
                         resolver.resolveViaDoH(targetDoh, parsed.dnsPayload)
                             ?: resolver.resolveViaDoT(targetDot, targetIp, parsed.dnsPayload)
                             ?: resolver.resolveViaUdpFallback(targetIp, parsed.dnsPayload)
+                            ?: altIp.takeIf { it.isNotBlank() && it != targetIp }
+                                ?.let { resolver.resolveViaUdpFallback(it, parsed.dnsPayload) }
                     }
                     DnsProtocol.DOT -> {
                         resolver.resolveViaDoT(targetDot, targetIp, parsed.dnsPayload)
                             ?: resolver.resolveViaDoH(targetDoh, parsed.dnsPayload)
                             ?: resolver.resolveViaUdpFallback(targetIp, parsed.dnsPayload)
+                            ?: altIp.takeIf { it.isNotBlank() && it != targetIp }
+                                ?.let { resolver.resolveViaUdpFallback(it, parsed.dnsPayload) }
                     }
                 } ?: return@launch
 
