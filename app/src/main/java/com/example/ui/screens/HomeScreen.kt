@@ -272,8 +272,16 @@ private fun ActiveTunnelBanner(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val routeSummary = when {
+                    connected.fullTrafficRouted && connected.relayName != null ->
+                        "${connected.relayName} • IPv4/IPv6"
+                    connected.ipv6Protected ->
+                        "${connected.protocol.label} (${connected.dnsName}) • IPv6"
+                    else ->
+                        "${connected.protocol.label} (${connected.dnsName})"
+                }
                 Text(
-                    text = "${connected.pingMs} ${stringResource(R.string.ms_unit)} • ${connected.protocol.label} (${connected.dnsName})",
+                    text = "${connected.pingMs} ${stringResource(R.string.ms_unit)} • $routeSummary",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                     maxLines = 1,

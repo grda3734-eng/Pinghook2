@@ -7,12 +7,22 @@ data class ParsedDnsPacket(
     val dstIp: ByteArray,
     val srcPort: Int,
     val dstPort: Int,
-    val dnsPayload: ByteArray
+    val dnsPayload: ByteArray,
+    val ipVersion: Int = 4
 )
 
 object DnsPacketCodec {
 
     private val txIdCounter = AtomicInteger(1000)
+
+    fun parseUdpDns(packet: ByteArray, length: Int): ParsedDnsPacket? {
+        if (length < 1) return null
+        return when ((packet[0].toInt() ushr 4) and 0x0F) {
+            4 -> parseIpv4UdpDns(packet, length)
+            6 -> parseIpv6UdpDns(packet, length)
+            else -> null
+        }
+    }
 
     fun parseIpv4UdpDns(packet: ByteArray, length: Int): ParsedDnsPacket? {
         if (length < 28) return null
@@ -46,7 +56,47 @@ object DnsPacketCodec {
             dstIp = dstIp,
             srcPort = srcPort,
             dstPort = dstPort,
-            dnsPayload = dnsPayload
+            dnsPayload = dnsPayload,
+            ipVersion = 4
+        )
+    }
+
+    fun parseIpv6UdpDns(packet: ByteArray, length: Int): ParsedDnsPacket? {
+        if (length < 48) return null
+        val version = (packet[0].toInt() ushr 4) and 0x0F
+        if (version != 6) return null
+
+        val nextHeader = packet[6].toInt() and 0xFF
+        if (nextHeader != 17) return null // UDP directly after fixed 40-byte header
+
+        val ipHeaderLen = 40
+        val ipv6PayloadLen = ((packet[4].toInt() and 0xFF) shl 8) or (packet[5].toInt() and 0xFF)
+        val boundedPacketLen = length.coerceAtMost(ipHeaderLen + ipv6PayloadLen)
+        if (boundedPacketLen < ipHeaderLen + 8) return null
+
+        val srcPort = ((packet[ipHeaderLen].toInt() and 0xFF) shl 8) or
+            (packet[ipHeaderLen + 1].toInt() and 0xFF)
+        val dstPort = ((packet[ipHeaderLen + 2].toInt() and 0xFF) shl 8) or
+            (packet[ipHeaderLen + 3].toInt() and 0xFF)
+        if (dstPort != 53) return null
+
+        val udpLength = ((packet[ipHeaderLen + 4].toInt() and 0xFF) shl 8) or
+            (packet[ipHeaderLen + 5].toInt() and 0xFF)
+        val payloadOffset = ipHeaderLen + 8
+        val payloadLength = (udpLength - 8).coerceAtMost(boundedPacketLen - payloadOffset)
+        if (payloadLength <= 0) return null
+
+        val srcIp = packet.copyOfRange(8, 24)
+        val dstIp = packet.copyOfRange(24, 40)
+        val dnsPayload = packet.copyOfRange(payloadOffset, payloadOffset + payloadLength)
+
+        return ParsedDnsPacket(
+            srcIp = srcIp,
+            dstIp = dstIp,
+            srcPort = srcPort,
+            dstPort = dstPort,
+            dnsPayload = dnsPayload,
+            ipVersion = 6
         )
     }
 
@@ -73,7 +123,25 @@ object DnsPacketCodec {
         return if (labels.isEmpty()) null else labels.joinToString(".").lowercase()
     }
 
-    fun buildDomainQueryPacket(domain: String): ByteArray {
+    fun extractQueryCacheKey(dnsPayload: ByteArray): String? {
+        val domain = extractQueryDomain(dnsPayload) ?: return null
+        var idx = 12
+        idx = skipDnsName(dnsPayload, idx) ?: return domain
+        if (idx + 4 > dnsPayload.size) return domain
+        val qType = ((dnsPayload[idx].toInt() and 0xFF) shl 8) or (dnsPayload[idx + 1].toInt() and 0xFF)
+        val qClass = ((dnsPayload[idx + 2].toInt() and 0xFF) shl 8) or (dnsPayload[idx + 3].toInt() and 0xFF)
+        return "$domain:$qType:$qClass"
+    }
+
+    fun rewriteTransactionId(cachedResponse: ByteArray, incomingQuery: ByteArray): ByteArray {
+        if (cachedResponse.size < 2 || incomingQuery.size < 2) return cachedResponse
+        val copy = cachedResponse.copyOf()
+        copy[0] = incomingQuery[0]
+        copy[1] = incomingQuery[1]
+        return copy
+    }
+
+    fun buildDomainQueryPacket(domain: String, qType: Int = 1): ByteArray {
         val labels = domain.trim('.').split('.').filter { it.isNotEmpty() }
         val qnameLen = labels.sumOf { 1 + it.length } + 1
         val packet = ByteArray(12 + qnameLen + 4)
@@ -94,12 +162,10 @@ object DnsPacketCodec {
             offset += bytes.size
         }
         packet[offset++] = 0x00
-        // QTYPE = A (1)
+        packet[offset++] = ((qType ushr 8) and 0xFF).toByte()
+        packet[offset++] = (qType and 0xFF).toByte()
         packet[offset++] = 0x00
-        packet[offset++] = 0x01
-        // QCLASS = IN (1)
-        packet[offset++] = 0x00
-        packet[offset] = 0x01
+        packet[offset] = 0x01 // QCLASS = IN (1)
         return packet
     }
 
@@ -110,7 +176,6 @@ object DnsPacketCodec {
         val anCount = ((dnsResponse[6].toInt() and 0xFF) shl 8) or (dnsResponse[7].toInt() and 0xFF)
         if (anCount <= 0) return false
 
-        // Scan A records at end/body if present to reject common ISP sinkholes like 10.10.34.x
         var idx = 12
         val qdCount = ((dnsResponse[4].toInt() and 0xFF) shl 8) or (dnsResponse[5].toInt() and 0xFF)
         repeat(qdCount) {
@@ -137,6 +202,18 @@ object DnsPacketCodec {
                     (a == 0 && b == 0 && c == 0 && d == 0)
                 if (isSinkhole) return false
                 validPublicFound = true
+            } else if (type == 28 && rdLength == 16) {
+                var allZero = true
+                for (k in 0 until 16) {
+                    if (dnsResponse[idx + k].toInt() != 0) {
+                        allZero = false
+                        break
+                    }
+                }
+                val isLoopback = (0 until 15).all { dnsResponse[idx + it].toInt() == 0 } &&
+                    dnsResponse[idx + 15].toInt() == 1
+                if (allZero || isLoopback) return false
+                validPublicFound = true
             }
             idx += rdLength
         }
@@ -154,6 +231,14 @@ object DnsPacketCodec {
             idx += 1 + len
         }
         return null
+    }
+
+    fun buildUdpDnsResponse(request: ParsedDnsPacket, dnsResponse: ByteArray): ByteArray {
+        return if (request.ipVersion == 6 || request.srcIp.size == 16) {
+            buildIpv6UdpResponse(request, dnsResponse)
+        } else {
+            buildIpv4UdpResponse(request, dnsResponse)
+        }
     }
 
     fun buildIpv4UdpResponse(request: ParsedDnsPacket, dnsResponse: ByteArray): ByteArray {
@@ -201,6 +286,43 @@ object DnsPacketCodec {
         return out
     }
 
+    fun buildIpv6UdpResponse(request: ParsedDnsPacket, dnsResponse: ByteArray): ByteArray {
+        val ipHeaderLen = 40
+        val udpHeaderLen = 8
+        val udpLen = udpHeaderLen + dnsResponse.size
+        val totalLen = ipHeaderLen + udpLen
+        val out = ByteArray(totalLen)
+
+        out[0] = 0x60.toByte() // Version 6
+        out[1] = 0x00
+        out[2] = 0x00
+        out[3] = 0x00
+        out[4] = ((udpLen ushr 8) and 0xFF).toByte()
+        out[5] = (udpLen and 0xFF).toByte()
+        out[6] = 17.toByte() // Next Header: UDP
+        out[7] = 64.toByte() // Hop Limit
+
+        System.arraycopy(request.dstIp, 0, out, 8, 16)
+        System.arraycopy(request.srcIp, 0, out, 24, 16)
+
+        out[40] = ((request.dstPort ushr 8) and 0xFF).toByte()
+        out[41] = (request.dstPort and 0xFF).toByte()
+        out[42] = ((request.srcPort ushr 8) and 0xFF).toByte()
+        out[43] = (request.srcPort and 0xFF).toByte()
+        out[44] = ((udpLen ushr 8) and 0xFF).toByte()
+        out[45] = (udpLen and 0xFF).toByte()
+        out[46] = 0x00
+        out[47] = 0x00
+
+        System.arraycopy(dnsResponse, 0, out, 48, dnsResponse.size)
+
+        val udpChecksum = computeIpv6UdpChecksum(out, request.dstIp, request.srcIp, ipHeaderLen, udpLen)
+        out[46] = ((udpChecksum ushr 8) and 0xFF).toByte()
+        out[47] = (udpChecksum and 0xFF).toByte()
+
+        return out
+    }
+
     private fun computeChecksum(buf: ByteArray, offset: Int, len: Int): Int {
         var sum = 0
         var i = offset
@@ -234,6 +356,37 @@ object DnsPacketCodec {
         sum += 17
         sum += udpLength
 
+        return finalizeUdpChecksum(sum, packet, udpOffset, udpLength)
+    }
+
+    private fun computeIpv6UdpChecksum(
+        packet: ByteArray,
+        srcIp: ByteArray,
+        dstIp: ByteArray,
+        udpOffset: Int,
+        udpLength: Int
+    ): Int {
+        var sum = 0
+        var i = 0
+        while (i < 16) {
+            sum += ((srcIp[i].toInt() and 0xFF) shl 8) or (srcIp[i + 1].toInt() and 0xFF)
+            sum += ((dstIp[i].toInt() and 0xFF) shl 8) or (dstIp[i + 1].toInt() and 0xFF)
+            i += 2
+        }
+        sum += (udpLength ushr 16) and 0xFFFF
+        sum += udpLength and 0xFFFF
+        sum += 17
+
+        return finalizeUdpChecksum(sum, packet, udpOffset, udpLength)
+    }
+
+    private fun finalizeUdpChecksum(
+        initialSum: Int,
+        packet: ByteArray,
+        udpOffset: Int,
+        udpLength: Int
+    ): Int {
+        var sum = initialSum
         var i = udpOffset
         val end = udpOffset + udpLength
         while (i + 1 < end) {

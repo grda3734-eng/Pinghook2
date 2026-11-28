@@ -69,6 +69,7 @@ object TunnelStateHolder {
                 putExtra(PingHookVpnService.EXTRA_RELAY_PORT, relay.port)
                 putExtra(PingHookVpnService.EXTRA_RELAY_USER, relay.username)
                 putExtra(PingHookVpnService.EXTRA_RELAY_PASS, relay.password)
+                putExtra(PingHookVpnService.EXTRA_RELAY_RAW_CONFIG, relay.rawConfig)
             }
         }
         try {
@@ -76,6 +77,30 @@ object TunnelStateHolder {
             requestTileRefresh(context)
         } catch (_: Exception) {
             _tunnelState.value = TunnelState.Idle
+        }
+    }
+
+    fun updateActiveRoute(
+        context: Context,
+        protocol: DnsProtocol,
+        dnsProfile: DnsServerProfile,
+        pingMs: Int,
+        lowLatencyWifi: Boolean
+    ) {
+        val intent = Intent(context, PingHookVpnService::class.java).apply {
+            action = PingHookVpnService.ACTION_UPDATE_ROUTE
+            putExtra(PingHookVpnService.EXTRA_PROTOCOL, protocol.storageKey)
+            putExtra(PingHookVpnService.EXTRA_DNS_NAME, dnsProfile.name)
+            putExtra(PingHookVpnService.EXTRA_DOH_URL, dnsProfile.dohUrl)
+            putExtra(PingHookVpnService.EXTRA_DOT_HOST, dnsProfile.dotHostname)
+            putExtra(PingHookVpnService.EXTRA_FALLBACK_IP, dnsProfile.primaryIp)
+            putExtra(PingHookVpnService.EXTRA_SECONDARY_IP, dnsProfile.secondaryIp)
+            putExtra(PingHookVpnService.EXTRA_INITIAL_PING, pingMs)
+            putExtra(PingHookVpnService.EXTRA_LOW_LATENCY_WIFI, lowLatencyWifi)
+        }
+        try {
+            context.startService(intent)
+        } catch (_: Exception) {
         }
     }
 

@@ -24,6 +24,7 @@ import com.example.data.model.NetworkTransportType
 import com.example.data.model.RegionPingResult
 import com.example.data.model.ThemeMode
 import com.example.network.NetworkDiagnostics
+import com.example.network.NetworkSnapshot
 import com.example.network.NetworkStateMonitor
 import com.example.network.RelaySupport
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ class PingHookRepository(
     val settingsFlow: Flow<UserSettings> = settingsDataStore.settingsFlow
     val relayProfilesFlow: Flow<List<RelayProfileEntity>> = relayProfileDao.observeRelays()
     val transportTypeFlow: StateFlow<NetworkTransportType> = networkStateMonitor.transportType
+    val networkSnapshotFlow: StateFlow<NetworkSnapshot> = networkStateMonitor.networkSnapshot
 
     val customDnsProfilesFlow: Flow<List<DnsServerProfile>> =
         customDnsDao.observeCustomDns().map { entities ->

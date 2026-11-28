@@ -13,18 +13,31 @@ import kotlinx.coroutines.withContext
 data class ParsedWireGuardConfig(
     val endpointHost: String,
     val endpointPort: Int,
-    val interfaceAddress: String
+    val interfaceAddress: String,
+    val privateKey: String = "",
+    val publicKey: String = "",
+    val dnsServers: List<String> = emptyList(),
+    val mtu: Int = 1420
 )
 
 object RelaySupport {
 
     fun parseWireGuardConf(rawText: String): ParsedWireGuardConfig? {
+        var section = ""
         var endpointHost = ""
         var endpointPort = 51820
         var address = ""
+        var privateKey = ""
+        var publicKey = ""
+        var dnsServers = emptyList<String>()
+        var mtu = 1420
 
         rawText.lineSequence().forEach { rawLine ->
             val line = rawLine.substringBefore("#").trim()
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.lowercase()
+                return@forEach
+            }
             if (line.contains("=")) {
                 val key = line.substringBefore("=").trim().lowercase()
                 val value = line.substringAfter("=").trim()
@@ -35,19 +48,27 @@ object RelaySupport {
                             endpointHost = value.substring(0, lastColon).trim('[', ']')
                             endpointPort = value.substring(lastColon + 1).toIntOrNull() ?: 51820
                         } else {
-                            endpointHost = value
+                            endpointHost = value.trim('[', ']')
                         }
                     }
                     "address" -> address = value
+                    "privatekey" -> if (section == "[interface]" || privateKey.isBlank()) privateKey = value
+                    "publickey" -> if (section == "[peer]" || publicKey.isBlank()) publicKey = value
+                    "dns" -> dnsServers = value.split(',').map { it.trim() }.filter { it.isNotBlank() }
+                    "mtu" -> mtu = value.toIntOrNull()?.coerceIn(1280, 1500) ?: 1420
                 }
             }
         }
 
-        if (endpointHost.isBlank()) return null
+        if (endpointHost.isBlank() || privateKey.isBlank() || publicKey.isBlank()) return null
         return ParsedWireGuardConfig(
             endpointHost = endpointHost,
             endpointPort = endpointPort,
-            interfaceAddress = address
+            interfaceAddress = address,
+            privateKey = privateKey,
+            publicKey = publicKey,
+            dnsServers = dnsServers,
+            mtu = mtu
         )
     }
 

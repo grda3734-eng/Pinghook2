@@ -78,6 +78,8 @@ sealed class TunnelState {
         val isolated: Boolean,
         val splitDns: Boolean = true,
         val relayName: String? = null,
-        val lowLatencyWifiActive: Boolean = false
+        val lowLatencyWifiActive: Boolean = false,
+        val ipv6Protected: Boolean = true,
+        val fullTrafficRouted: Boolean = false
     ) : TunnelState()
 }

@@ -207,4 +207,7 @@
     <string name="quick_tile_added">Quick Settings tile added!</string>
     <string name="quick_tile_already">Quick Settings tile is already available</string>
     <string name="quick_tile_manual_hint">Swipe down the Android notification shade twice, tap Edit, and drag the PingHook tile to your active toggles.</string>
+    <string name="tunnel_ipv6_badge">IPv4 + IPv6 Leak Shield</string>
+    <string name="tunnel_full_relay_badge">Full Game Traffic • %1$s</string>
+    <string name="relay_engine_active_desc">Full TCP &amp; UDP match traffic via %1$s</string>
 </resources>

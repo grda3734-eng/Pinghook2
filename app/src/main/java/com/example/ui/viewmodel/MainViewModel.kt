@@ -23,6 +23,7 @@ import com.example.data.model.ThemeMode
 import com.example.data.model.TunnelState
 import com.example.network.RelaySupport
 import com.example.vpn.TunnelStateHolder
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -133,19 +136,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var connectionJob: Job? = null
 
     init {
-        // Auto-reoptimize when user switches between Wi-Fi and Mobile Data
+        // Real automatic route re-optimization & live hot-swap when Wi-Fi ⇄ Mobile Data switches
+        @OptIn(FlowPreview::class)
         viewModelScope.launch {
-            transportType.drop(1).collect { newTransport ->
-                if (newTransport != NetworkTransportType.OFFLINE && settings.value.autoNetworkSwitchEnabled) {
-                    val active = tunnelState.value as? TunnelState.Connected
-                    if (active != null) {
-                        val game = repository.getGame(active.packageName)
-                        if (game != null) {
-                            repository.testGameNetwork(game, customDnsProfiles.value)
+            repository.networkSnapshotFlow
+                .drop(1)
+                .distinctUntilChangedBy { it.transportType to it.networkHandle }
+                .debounce(650L)
+                .collect { snapshot ->
+                    val newTransport = snapshot.transportType
+                    if (newTransport != NetworkTransportType.OFFLINE && settings.value.autoNetworkSwitchEnabled) {
+                        val active = tunnelState.value as? TunnelState.Connected ?: return@collect
+                        val game = repository.getGame(active.packageName) ?: return@collect
+                        val (measured, resolvedProfile) = repository.testGameNetwork(
+                            game = game,
+                            customProfiles = customDnsProfiles.value
+                        )
+                        val relay = game.relayProfileId?.let { repository.getRelayById(it) }
+                        val relayPing = if (relay != null) repository.testAndSaveRelayPing(relay) else null
+                        val updatedPing = relayPing ?: measured.pingMs ?: active.pingMs
+                        val protocol = DnsProtocol.fromKey(game.protocol)
+
+                        _metricsByPackage.update { map ->
+                            map + (game.packageName to measured.copy(isTesting = false))
                         }
+
+                        TunnelStateHolder.updateActiveRoute(
+                            context = getApplication<PingHookApp>().applicationContext,
+                            protocol = protocol,
+                            dnsProfile = resolvedProfile,
+                            pingMs = updatedPing,
+                            lowLatencyWifi = settings.value.lowLatencyWifiEnabled &&
+                                newTransport == NetworkTransportType.WIFI
+                        )
                     }
                 }
-            }
         }
     }
 
@@ -380,20 +405,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
 
             delay(300)
-            TunnelStateHolder.updateState(
-                context,
-                TunnelState.Connected(
-                    packageName = game.packageName,
-                    appName = game.appName,
-                    protocol = protocol,
-                    dnsName = resolvedProfile.name,
-                    pingMs = finalPing,
-                    isolated = game.isolatedTunnel,
-                    splitDns = game.splitDnsEnabled,
-                    relayName = relay?.name,
-                    lowLatencyWifiActive = currentSettings.lowLatencyWifiEnabled
+            if (TunnelStateHolder.tunnelState.value !is TunnelState.Connected) {
+                TunnelStateHolder.updateState(
+                    context,
+                    TunnelState.Connected(
+                        packageName = game.packageName,
+                        appName = game.appName,
+                        protocol = protocol,
+                        dnsName = resolvedProfile.name,
+                        pingMs = finalPing,
+                        isolated = game.isolatedTunnel,
+                        splitDns = game.splitDnsEnabled,
+                        relayName = relay?.name,
+                        lowLatencyWifiActive = currentSettings.lowLatencyWifiEnabled,
+                        ipv6Protected = true,
+                        fullTrafficRouted = relay != null
+                    )
                 )
-            )
+            }
         }
     }
 

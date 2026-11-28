@@ -56,6 +56,13 @@ class EncryptedDnsResolver(
         .retryOnConnectionFailure(true)
         .build()
 
+    fun resetConnections() {
+        try {
+            okHttpClient.connectionPool.evictAll()
+        } catch (_: Exception) {
+        }
+    }
+
     fun resolveViaDoH(dohUrl: String, query: ByteArray): ByteArray? {
         if (dohUrl.isBlank()) return null
         val request = Request.Builder()

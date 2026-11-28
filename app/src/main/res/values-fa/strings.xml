@@ -207,4 +207,7 @@
     <string name="quick_tile_added">دکمه سریع PingHook اضافه شد!</string>
     <string name="quick_tile_already">دکمه سریع از قبل فعال است</string>
     <string name="quick_tile_manual_hint">پنل نوار اعلان بالای گوشی را پایین بکشید، دکمه ویرایش را بزنید و کاشی PingHook را به بخش فعال اضافه کنید.</string>
+    <string name="tunnel_ipv6_badge">محافظت کامل IPv4 + IPv6</string>
+    <string name="tunnel_full_relay_badge">ترافیک کامل بازی • %1$s</string>
+    <string name="relay_engine_active_desc">عبور کامل ترافیک TCP و UDP بازی از %1$s</string>
 </resources>

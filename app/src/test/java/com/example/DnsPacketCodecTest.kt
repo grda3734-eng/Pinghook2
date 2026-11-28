@@ -87,14 +87,16 @@ class DnsPacketCodecTest {
     }
 
     @Test
-    fun `parseWireGuardConf extracts endpoint host port and address`() {
+    fun `parseWireGuardConf extracts endpoint host port keys and address`() {
         val conf = """
             [Interface]
-            PrivateKey = dummy
-            Address = 10.7.0.2/32
+            PrivateKey = dummyPrivateKeyBase64==
+            Address = 10.7.0.2/32, fd00:7::2/64
+            DNS = 1.1.1.1, 2606:4700:4700::1111
+            MTU = 1380
 
             [Peer]
-            PublicKey = dummyPeer
+            PublicKey = dummyPeerPublicKeyBase64==
             Endpoint = 185.10.20.30:51820
         """.trimIndent()
 
@@ -102,7 +104,24 @@ class DnsPacketCodecTest {
         assertNotNull(parsed)
         assertEquals("185.10.20.30", parsed!!.endpointHost)
         assertEquals(51820, parsed.endpointPort)
-        assertEquals("10.7.0.2/32", parsed.interfaceAddress)
+        assertEquals("10.7.0.2/32, fd00:7::2/64", parsed.interfaceAddress)
+        assertEquals("dummyPrivateKeyBase64==", parsed.privateKey)
+        assertEquals("dummyPeerPublicKeyBase64==", parsed.publicKey)
+        assertEquals(listOf("1.1.1.1", "2606:4700:4700::1111"), parsed.dnsServers)
+        assertEquals(1380, parsed.mtu)
+
+        val ipv6Conf = """
+            [Interface]
+            PrivateKey = key1
+            Address = fd00::2/64
+            [Peer]
+            PublicKey = key2
+            Endpoint = [2001:db8::1]:51820
+        """.trimIndent()
+        val parsedV6 = RelaySupport.parseWireGuardConf(ipv6Conf)
+        assertNotNull(parsedV6)
+        assertEquals("2001:db8::1", parsedV6!!.endpointHost)
+        assertEquals(51820, parsedV6.endpointPort)
 
         assertNull(RelaySupport.parseWireGuardConf("[Interface]\nAddress = 10.0.0.2/32"))
     }
@@ -134,6 +153,91 @@ class DnsPacketCodecTest {
         assertEquals("shelter_gaming", BuiltInDnsProfiles.findById("shelter_gaming", emptyList()).id)
         assertEquals("dns4eu_unfiltered", BuiltInDnsProfiles.findById("dns4eu_unfiltered", emptyList()).id)
         assertEquals("controld_unfiltered", BuiltInDnsProfiles.findById("controld_unfiltered", emptyList()).id)
+    }
+
+    @Test
+    fun `parseIpv6UdpDns and buildIpv6UdpResponse roundtrip preserves payload and builds valid IPv6 packet`() {
+        val dnsQuery = DnsPacketCodec.buildDomainQueryPacket("auth.riotgames.com", qType = 28)
+        val udpLen = 8 + dnsQuery.size
+        val pkt = ByteArray(40 + udpLen)
+        pkt[0] = 0x60.toByte() // IPv6
+        pkt[4] = ((udpLen ushr 8) and 0xFF).toByte()
+        pkt[5] = (udpLen and 0xFF).toByte()
+        pkt[6] = 17 // UDP
+        pkt[7] = 64
+        // srcIp fd00:10:10:10::1
+        pkt[8] = 0xFD.toByte(); pkt[23] = 0x01
+        // dstIp fd00:10:10:10::2
+        pkt[24] = 0xFD.toByte(); pkt[39] = 0x02
+        // srcPort 49152
+        pkt[40] = (49152 ushr 8).toByte(); pkt[41] = (49152 and 0xFF).toByte()
+        // dstPort 53
+        pkt[42] = 0; pkt[43] = 53
+        // udpLen
+        pkt[44] = ((udpLen ushr 8) and 0xFF).toByte(); pkt[45] = (udpLen and 0xFF).toByte()
+        System.arraycopy(dnsQuery, 0, pkt, 48, dnsQuery.size)
+
+        val parsed = DnsPacketCodec.parseUdpDns(pkt, pkt.size)
+        assertNotNull(parsed)
+        assertEquals(6, parsed!!.ipVersion)
+        assertEquals(49152, parsed.srcPort)
+        assertEquals(53, parsed.dstPort)
+        assertArrayEquals(dnsQuery, parsed.dnsPayload)
+
+        val dnsReply = byteArrayOf(dnsQuery[0], dnsQuery[1], 0x81.toByte(), 0x80.toByte(), 0x00, 0x01)
+        val respPkt = DnsPacketCodec.buildUdpDnsResponse(parsed, dnsReply)
+        assertEquals(40 + 8 + dnsReply.size, respPkt.size)
+        assertEquals(6, (respPkt[0].toInt() ushr 4) and 0x0F)
+        assertEquals(17, respPkt[6].toInt() and 0xFF)
+        assertEquals(0x02, respPkt[23].toInt() and 0xFF) // swapped src
+        assertEquals(0x01, respPkt[39].toInt() and 0xFF) // swapped dst
+        val udpChecksum = ((respPkt[46].toInt() and 0xFF) shl 8) or (respPkt[47].toInt() and 0xFF)
+        assertTrue("IPv6 UDP checksum must be non-zero", udpChecksum != 0)
+    }
+
+    @Test
+    fun `rewriteTransactionId and hasValidNonSinkholeAnswer validate IPv6 and cache keys`() {
+        val query = DnsPacketCodec.buildDomainQueryPacket("pubgmobile.com", qType = 28)
+        val cacheKey = DnsPacketCodec.extractQueryCacheKey(query)
+        assertEquals("pubgmobile.com:28:1", cacheKey)
+
+        val cachedReply = buildMinimalAAAAResponse(
+            query,
+            byteArrayOf(0x26, 0x06, 0x47, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x11, 0x11)
+        )
+        assertTrue(DnsPacketCodec.hasValidNonSinkholeAnswer(cachedReply))
+
+        val loopbackV6Reply = buildMinimalAAAAResponse(
+            query,
+            ByteArray(16).also { it[15] = 1 }
+        )
+        assertFalse(DnsPacketCodec.hasValidNonSinkholeAnswer(loopbackV6Reply))
+
+        val newQuery = query.copyOf().also { it[0] = 0x42; it[1] = 0x24 }
+        val rewritten = DnsPacketCodec.rewriteTransactionId(cachedReply, newQuery)
+        assertEquals(0x42, rewritten[0].toInt() and 0xFF)
+        assertEquals(0x24, rewritten[1].toInt() and 0xFF)
+    }
+
+    private fun buildMinimalAAAAResponse(query: ByteArray, ipv6: ByteArray): ByteArray {
+        val out = ByteArray(query.size + 12 + 16)
+        System.arraycopy(query, 0, out, 0, query.size)
+        out[2] = 0x81.toByte()
+        out[3] = 0x80.toByte()
+        out[6] = 0x00
+        out[7] = 0x01
+        val ansStart = query.size
+        out[ansStart] = 0xC0.toByte()
+        out[ansStart + 1] = 0x0C
+        out[ansStart + 2] = 0x00
+        out[ansStart + 3] = 28 // TYPE AAAA
+        out[ansStart + 4] = 0x00
+        out[ansStart + 5] = 0x01 // CLASS IN
+        out[ansStart + 9] = 0x3C // TTL 60
+        out[ansStart + 10] = 0x00
+        out[ansStart + 11] = 16 // RDLENGTH 16
+        System.arraycopy(ipv6, 0, out, ansStart + 12, 16)
+        return out
     }
 
     private fun buildMinimalAResponse(query: ByteArray, ip: ByteArray): ByteArray {

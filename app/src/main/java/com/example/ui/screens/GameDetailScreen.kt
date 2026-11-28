@@ -927,7 +927,7 @@ fun GameDetailScreen(
                                     Text(
                                         text = activeRelay?.let {
                                             val pingInfo = it.lastPingMs?.let { ms -> " • $ms ms" } ?: ""
-                                            "${it.name}$pingInfo"
+                                            stringResource(R.string.relay_engine_active_desc, "${it.name}$pingInfo")
                                         } ?: stringResource(R.string.relay_direct_only),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (activeRelay != null) colors.ctaGreen else colors.textSecondary,

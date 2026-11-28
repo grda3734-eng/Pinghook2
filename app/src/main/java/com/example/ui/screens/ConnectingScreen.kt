@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -252,6 +255,48 @@ fun ConnectingScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = colors.ctaGreen
                                 )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (doneState.ipv6Protected) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.badgeBg,
+                                    border = BorderStroke(1.dp, colors.ctaGreen.copy(alpha = 0.35f))
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.tunnel_ipv6_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.badgeText,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                            if (doneState.fullTrafficRouted && !doneState.relayName.isNullOrBlank()) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.surfaceElevated,
+                                    border = BorderStroke(1.dp, colors.border.copy(alpha = 0.75f))
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.tunnel_full_relay_badge,
+                                            doneState.relayName
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
                             }
                         }
 
