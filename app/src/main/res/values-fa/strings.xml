@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PingHook</string>
+    <string name="version_badge">v2.5 • تونل سریع</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- Home -->
+    <string name="search_added_games">جستجوی بازی‌های اضافه‌شده…</string>
+    <string name="empty_games_title">هنوز بازی‌ای اضافه نشده</string>
+    <string name="empty_games_subtitle">برای افزودن اولین بازی، دکمه + را لمس کنید</string>
+    <string name="no_matching_games">بازی مطابقی پیدا نشد</string>
+    <string name="add_game_cd">افزودن بازی</string>
+    <string name="filter_games_cd">مرتب‌سازی</string>
+    <string name="tunnel_active_banner">تونل فعال</string>
+    <string name="stop_tunnel">توقف</string>
+    <string name="ping_not_tested">تست نشده</string>
+    <string name="protocol_ready">%1$s آماده</string>
+    <string name="protocol_active">%1$s فعال</string>
+    <string name="sort_by_name">مرتب‌سازی بر اساس نام</string>
+    <string name="sort_by_ping">مرتب‌سازی بر اساس کمترین پینگ</string>
+
+    <!-- Add Games -->
+    <string name="add_games_title">افزودن بازی‌ها</string>
+    <string name="search_installed_apps">جستجوی برنامه‌های نصب‌شده…</string>
+    <string name="filter_games_only">فقط بازی‌ها</string>
+    <string name="filter_all_apps">همه برنامه‌ها</string>
+    <string name="save_selected_count">ذخیره موارد انتخابی (%1$d)</string>
+    <string name="loading_apps">در حال اسکن بازی‌ها و برنامه‌های نصب‌شده…</string>
+    <string name="no_apps_found">برنامه‌ای با این فیلتر پیدا نشد</string>
+
+    <!-- Game Details -->
+    <string name="section_network_performance">عملکرد شبکه</string>
+    <string name="network_performance_title">عملکرد شبکه</string>
+    <string name="test_ping">تست پینگ</string>
+    <string name="testing_ping">در حال تست…</string>
+    <string name="metric_ping">پینگ</string>
+    <string name="metric_jitter">نوسان (Jitter)</string>
+    <string name="metric_loss">اتلاف بسته</string>
+    <string name="ms_unit">ms</string>
+    <string name="section_dns_profile">پروفایل DNS و رمزنگاری</string>
+    <string name="dns_server">سرور DNS</string>
+    <string name="protocol_label">پروتکل</string>
+    <string name="isolated_app_tunnel">تونل اختصاصی برنامه</string>
+    <string name="isolated_app_tunnel_desc">فقط ترافیک %1$s را هدایت می‌کند</string>
+    <string name="global_app_tunnel_desc">اعمال تونل DNS روی کل ترافیک دستگاه</string>
+    <string name="start_tunnel_and_launch">شروع تونل و اجرای بازی</string>
+    <string name="tunnel_running_stop">قطع تونل فعال</string>
+    <string name="remove_game_title">حذف بازی</string>
+    <string name="remove_game_message">%1$s از لیست PingHook حذف شود؟</string>
+    <string name="remove">حذف</string>
+    <string name="cancel">لغو</string>
+    <string name="select_dns_title">انتخاب سرور DNS</string>
+    <string name="auto_fastest_label">خودکار سریع‌ترین (Radar DoH)</string>
+    <string name="custom_dns_tag">سفارشی</string>
+
+    <!-- Connecting & Connected -->
+    <string name="connecting_title">بهینه‌سازی مسیر</string>
+    <string name="step_probing">در حال سنجش کم‌تاخیرترین نود DNS…</string>
+    <string name="step_initializing">راه‌اندازی رابط تونل VPN اختصاصی…</string>
+    <string name="step_encrypting">برقراری ارتباط رمزنگاری‌شده %1$s…</string>
+    <string name="step_verifying">تایید پایداری مسیر بازی و بسته‌ها…</string>
+    <string name="connected_done_title">انجام شد!</string>
+    <string name="connected_done_subtitle">تونل اختصاصی %1$s برای %2$s فعال است</string>
+    <string name="final_ping_label">تاخیر بهینه‌شده</string>
+    <string name="launch_game">اجرای بازی</string>
+    <string name="back_to_home">بازگشت به خانه</string>
+    <string name="cannot_launch_app">امکان اجرای مستقیم %1$s وجود ندارد</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="section_appearance_language">ظاهر و زبان</string>
+    <string name="app_theme">تم برنامه</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_system">سیستم</string>
+    <string name="accent_color">رنگ اصلی</string>
+    <string name="language_label">زبان</string>
+    <string name="language_auto">خودکار / سیستم</string>
+    <string name="select_language_title">انتخاب زبان</string>
+    <string name="section_tunnel_network">تونل و شبکه</string>
+    <string name="default_encryption">رمزنگاری پیش‌فرض</string>
+    <string name="doh_encrypted">رمزنگاری DoH</string>
+    <string name="dot_encrypted">رمزنگاری DoT</string>
+    <string name="custom_dns_manager">مدیریت DNS سفارشی</string>
+    <string name="add_custom_dns">افزودن DNS سفارشی</string>
+    <string name="custom_dns_count">%1$d ذخیره شده</string>
+    <string name="battery_optimization">بهینه‌سازی باتری</string>
+    <string name="battery_unrestricted">بدون محدودیت</string>
+    <string name="battery_optimized">محدودشده</string>
+    <string name="section_about">درباره PingHook</string>
+    <string name="version_label">نسخه</string>
+    <string name="version_value">v2.5 (سازگار با اندروید ۱۰ تا ۱۶)</string>
+    <string name="privacy_policy">قوانین حریم خصوصی</string>
+    <string name="about_us">درباره ما</string>
+
+    <!-- Custom DNS Dialog -->
+    <string name="custom_dns_dialog_title">مدیریت DNS سفارشی</string>
+    <string name="dns_name_label">نام پروفایل</string>
+    <string name="dns_name_hint">مثلاً DNS گیمینگ من</string>
+    <string name="dns_doh_label">آدرس DoH</string>
+    <string name="dns_doh_hint">https://dns.google/dns-query</string>
+    <string name="dns_dot_label">هاست DoT</string>
+    <string name="dns_dot_hint">dns.google</string>
+    <string name="dns_ip_label">IPv4 پشتیبان</string>
+    <string name="dns_ip_hint">8.8.8.8</string>
+    <string name="add_dns_button">افزودن DNS</string>
+    <string name="no_custom_dns">هنوز DNS سفارشی ذخیره نشده</string>
+    <string name="close">بستن</string>
+
+    <!-- Permissions -->
+    <string name="perm_notif_title">فعال‌سازی اعلان وضعیت تونل</string>
+    <string name="perm_notif_desc">در اندروید ۱۳ و بالاتر برای نمایش پایدار وضعیت تونل و پینگ در پس‌زمینه بدون بسته شدن توسط سیستم، مجوز اعلان لازم است.</string>
+    <string name="perm_battery_title">پایداری تونل در پس‌زمینه</string>
+    <string name="perm_battery_desc">بهینه‌سازی باتری را برای PingHook غیرفعال کنید تا گوشی‌های شیائومی، سامسونگ و سیستم مدیریت مصرف، تونل بازی را وسط مسابقه قطع نکنند.</string>
+    <string name="perm_vpn_title">مجوز تونل VPN محلی</string>
+    <string name="perm_vpn_desc">PingHook یک رابط VPN محلی می‌سازد تا درخواست‌های DNS فقط برای بازی انتخابی شما از مسیر رمزنگاری‌شده DoH/DoT عبور کند.</string>
+    <string name="allow_continue">ادامه</string>
+    <string name="skip_for_now">فعلاً رد کن</string>
+    <string name="vpn_denied_message">برای فعال‌سازی تونل اختصاصی بازی، تایید مجوز VPN لازم است.</string>
+
+    <!-- Notification & About -->
+    <string name="notif_channel_name">وضعیت تونل PingHook</string>
+    <string name="notif_channel_desc">نمایش وضعیت تونل فعال بازی و پینگ زنده</string>
+    <string name="notif_title">PingHook • %1$s</string>
+    <string name="notif_body">فعال (%1$s) • %2$d ms</string>
+    <string name="notif_body_connecting">در حال اتصال تونل %1$s…</string>
+    <string name="privacy_policy_body">برنامه PingHook به‌صورت ۱۰۰٪ آفلاین روی دستگاه شما کار می‌کند. لیست بازی‌ها، پروفایل‌های DNS و تنظیمات به‌طور محلی در Room و DataStore ذخیره می‌شوند و هیچ داده‌ای به سرور خارجی ارسال نمی‌گردد.</string>
+    <string name="about_us_body">PingHook همراهی سریع و هوشمند برای کاهش پینگ و تجربهٔ روان‌تر بازی‌های آنلاین است. ساخته شده توسط رضا زنده دل.</string>
+    <string name="about_tagline">تجربه‌ای روان‌تر در بازی‌های آنلاین، با پینگ کمتر و پایداری بیشتر.</string>
+    <string name="about_creator_badge">سازنده و طراح</string>
+    <string name="about_creator_name">رضا زنده دل</string>
+    <string name="about_creator_desc">این برنامه توسط رضا زنده دل با هدف ارائهٔ یک ابزار ساده، دقیق و قابل اعتماد برای گیمرها ساخته شده است تا بدون تنظیمات پیچیده، بهترین کیفیت اتصال را در بازی‌ها تجربه کنید.</string>
+    <string name="about_highlights_title">ویژگی‌های اصلی برنامه</string>
+    <string name="about_feat_ping_title">کاهش و پایداری پینگ</string>
+    <string name="about_feat_ping_desc">کاهش نوسان و لگ ناگهانی برای حفظ سرعت و واکنش سریع در جریان بازی.</string>
+    <string name="about_feat_game_title">بهینه‌سازی اختصاصی هر بازی</string>
+    <string name="about_feat_game_desc">اعمال بهینه‌سازی تنها روی بازی‌های انتخابی شما بدون تداخل با سایر برنامه‌ها.</string>
+    <string name="about_feat_radar_title">رادار هوشمند سرور و ریجن</string>
+    <string name="about_feat_radar_desc">بررسی سریع مسیرها و سرورها در چند ثانیه برای انتخاب بهترین و سریع‌ترین مسیر بازی.</string>
+    <string name="about_feat_privacy_title">حریم خصوصی کامل</string>
+    <string name="about_feat_privacy_desc">بدون نیاز به حساب کاربری و بدون ردیابی؛ تمام تنظیمات فقط نزد خودتان می‌ماند.</string>
+    <string name="about_pill_no_ads">بدون تبلیغات</string>
+    <string name="about_pill_no_account">بدون ثبت‌نام</string>
+    <string name="about_pill_instant">اتصال تک‌لمسی</string>
+    <string name="about_footer_note">PingHook • ساخته شده توسط رضا زنده دل</string>
+    <string name="back_cd">بازگشت</string>
+    <string name="delete_cd">حذف</string>
+
+    <!-- New Pro Gaming & Anti-Sanction Features -->
+    <string name="network_wifi">وای‌فای</string>
+    <string name="network_cellular">دیتای موبایل</string>
+    <string name="network_offline">آفلاین</string>
+    <string name="low_latency_badge">تاخیر کم</string>
+
+    <string name="region_radar_title">رادار پینگ ریجن‌ها</string>
+    <string name="region_radar_scan">اسکن ریجن‌ها</string>
+    <string name="region_radar_scanning">در حال اسکن…</string>
+    <string name="region_best_tag">بهترین</string>
+    <string name="region_me_dubai">خاورمیانه (دبی)</string>
+    <string name="region_me_bahrain">خاورمیانه (بحرین)</string>
+    <string name="region_tr_istanbul">ترکیه (استانبول)</string>
+    <string name="region_eu_frankfurt">اروپا (فرانکفورت)</string>
+    <string name="region_asia_singapore">آسیا (سنگاپور)</string>
+
+    <string name="race_dns_button">مسابقه همه DNSها (تست تحریم‌شکن)</string>
+    <string name="racing_dns">در حال تست سرعت و رفع تحریم…</string>
+    <string name="dns_unblocked">باز و سالم</string>
+    <string name="dns_blocked">محدود / کند</string>
+    <string name="smart_split_dns">Split-DNS هوشمند</string>
+    <string name="smart_split_dns_desc">دامنه‌های تحریمی بازی از DNS تحریم‌شکن و بقیه از سریع‌ترین مسیر</string>
+
+    <string name="game_relay_label">رله گیمینگ (SOCKS5 / WG)</string>
+    <string name="relay_direct_only">تونل مستقیم Split-DNS</string>
+    <string name="relay_manager_title">مدیریت رله‌های گیمینگ</string>
+    <string name="relay_manager_subtitle">سرورهای SOCKS5 و WireGuard</string>
+    <string name="relay_count">%1$d ذخیره شده</string>
+    <string name="relay_add_socks5">SOCKS5</string>
+    <string name="relay_import_wg">WireGuard</string>
+    <string name="relay_name_label">نام رله</string>
+    <string name="relay_name_hint">مثلاً سرور گیمینگ دبی</string>
+    <string name="relay_host_label">آدرس IP یا هاست</string>
+    <string name="relay_host_hint">185.10.20.30</string>
+    <string name="relay_port_label">پورت</string>
+    <string name="relay_port_hint">1080</string>
+    <string name="relay_user_label">نام کاربری</string>
+    <string name="relay_user_hint">اختیاری</string>
+    <string name="relay_pass_label">رمز عبور</string>
+    <string name="relay_pass_hint">اختیاری</string>
+    <string name="relay_wg_label">کانفیگ WireGuard (.conf)</string>
+    <string name="relay_wg_paste_hint">متن کانفیگ WireGuard را اینجا وارد کنید…</string>
+    <string name="relay_add_button">ذخیره رله</string>
+    <string name="relay_test_btn">تست</string>
+    <string name="no_relays_yet">هنوز رله گیمینگی اضافه نشده</string>
+
+    <string name="wifi_low_latency_title">قفل کم‌تاخیر وای‌فای</string>
+    <string name="wifi_low_latency_desc">تنظیم سخت‌افزاری وای‌فای برای کمترین نوسان (اندروید ۱۰ تا ۱۶)</string>
+    <string name="auto_network_switch_title">بهینه‌سازی خودکار تغییر شبکه</string>
+    <string name="auto_network_switch_desc">تنظیم مجدد مسیر هنگام جابه‌جایی بین وای‌فای و دیتای موبایل</string>
+    <string name="quick_tile_title">دکمه سریع نوار اعلان</string>
+    <string name="quick_tile_action">افزودن دکمه</string>
+    <string name="quick_tile_added">دکمه سریع PingHook اضافه شد!</string>
+    <string name="quick_tile_already">دکمه سریع از قبل فعال است</string>
+    <string name="quick_tile_manual_hint">پنل نوار اعلان بالای گوشی را پایین بکشید، دکمه ویرایش را بزنید و کاشی PingHook را به بخش فعال اضافه کنید.</string>
+</resources>

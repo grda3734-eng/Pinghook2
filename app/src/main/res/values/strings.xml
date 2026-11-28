@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PingHook</string>
+    <string name="version_badge">v2.5 • Fast Tunnel</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="search_added_games">Search added games…</string>
+    <string name="empty_games_title">No games added yet</string>
+    <string name="empty_games_subtitle">Tap + to add your first game</string>
+    <string name="no_matching_games">No matching games found</string>
+    <string name="add_game_cd">Add games</string>
+    <string name="filter_games_cd">Sort or filter</string>
+    <string name="tunnel_active_banner">Tunnel Active</string>
+    <string name="stop_tunnel">Stop</string>
+    <string name="ping_not_tested">Not tested</string>
+    <string name="protocol_ready">%1$s Ready</string>
+    <string name="protocol_active">%1$s Active</string>
+    <string name="sort_by_name">Sort by Name</string>
+    <string name="sort_by_ping">Sort by Lowest Ping</string>
+
+    <!-- Add Games -->
+    <string name="add_games_title">Add Games</string>
+    <string name="search_installed_apps">Search installed apps…</string>
+    <string name="filter_games_only">Games Only</string>
+    <string name="filter_all_apps">All Apps</string>
+    <string name="save_selected_count">Save Selected (%1$d)</string>
+    <string name="loading_apps">Scanning installed games &amp; apps…</string>
+    <string name="no_apps_found">No installed apps match your filter</string>
+
+    <!-- Game Details -->
+    <string name="section_network_performance">NETWORK PERFORMANCE</string>
+    <string name="network_performance_title">Network Performance</string>
+    <string name="test_ping">Test Ping</string>
+    <string name="testing_ping">Testing…</string>
+    <string name="metric_ping">Ping</string>
+    <string name="metric_jitter">Jitter</string>
+    <string name="metric_loss">Loss</string>
+    <string name="ms_unit">ms</string>
+    <string name="section_dns_profile">DNS &amp; ENCRYPTION PROFILE</string>
+    <string name="dns_server">DNS Server</string>
+    <string name="protocol_label">Protocol</string>
+    <string name="isolated_app_tunnel">Isolated App Tunnel</string>
+    <string name="isolated_app_tunnel_desc">Routes only %1$s traffic</string>
+    <string name="global_app_tunnel_desc">Applies DNS tunnel to device traffic</string>
+    <string name="start_tunnel_and_launch">Start Tunnel &amp; Launch Game</string>
+    <string name="tunnel_running_stop">Disconnect Active Tunnel</string>
+    <string name="remove_game_title">Remove Game</string>
+    <string name="remove_game_message">Remove %1$s from your PingHook list?</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="select_dns_title">Select DNS Server</string>
+    <string name="auto_fastest_label">Auto Fastest (Radar DoH)</string>
+    <string name="custom_dns_tag">Custom</string>
+
+    <!-- Connecting & Connected -->
+    <string name="connecting_title">Optimizing Route</string>
+    <string name="step_probing">Measuring lowest latency DNS nodes…</string>
+    <string name="step_initializing">Initializing isolated VPN tunnel…</string>
+    <string name="step_encrypting">Establishing encrypted %1$s handshake…</string>
+    <string name="step_verifying">Verifying game route &amp; packet stability…</string>
+    <string name="connected_done_title">Done!</string>
+    <string name="connected_done_subtitle">Isolated %1$s tunnel is active for %2$s</string>
+    <string name="final_ping_label">Optimized Latency</string>
+    <string name="launch_game">Launch Game</string>
+    <string name="back_to_home">Back to Home</string>
+    <string name="cannot_launch_app">Could not launch %1$s directly</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_appearance_language">APPEARANCE &amp; LANGUAGE</string>
+    <string name="app_theme">App Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="accent_color">Accent Color</string>
+    <string name="language_label">Language</string>
+    <string name="language_auto">Auto / System</string>
+    <string name="select_language_title">Select Language</string>
+    <string name="section_tunnel_network">TUNNEL &amp; NETWORK</string>
+    <string name="default_encryption">Default Encryption</string>
+    <string name="doh_encrypted">DoH Encrypted</string>
+    <string name="dot_encrypted">DoT Encrypted</string>
+    <string name="custom_dns_manager">Custom DNS Manager</string>
+    <string name="add_custom_dns">Add custom DNS</string>
+    <string name="custom_dns_count">%1$d saved</string>
+    <string name="battery_optimization">Battery Optimization</string>
+    <string name="battery_unrestricted">Unrestricted</string>
+    <string name="battery_optimized">Restricted</string>
+    <string name="section_about">ABOUT PINGHOOK</string>
+    <string name="version_label">Version</string>
+    <string name="version_value">v2.5 (Android 10–16 Compatible)</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="about_us">About Us</string>
+
+    <!-- Custom DNS Dialog -->
+    <string name="custom_dns_dialog_title">Custom DNS Manager</string>
+    <string name="dns_name_label">Profile Name</string>
+    <string name="dns_name_hint">e.g. My Gaming DNS</string>
+    <string name="dns_doh_label">DoH URL</string>
+    <string name="dns_doh_hint">https://dns.google/dns-query</string>
+    <string name="dns_dot_label">DoT Hostname</string>
+    <string name="dns_dot_hint">dns.google</string>
+    <string name="dns_ip_label">Fallback IPv4</string>
+    <string name="dns_ip_hint">8.8.8.8</string>
+    <string name="add_dns_button">Add DNS</string>
+    <string name="no_custom_dns">No custom DNS profiles yet</string>
+    <string name="close">Close</string>
+
+    <!-- Permissions -->
+    <string name="perm_notif_title">Enable Tunnel Notifications</string>
+    <string name="perm_notif_desc">Android 13+ requires notification permission so PingHook can display your live tunnel status and ping in the background without being stopped by the system.</string>
+    <string name="perm_battery_title">Keep Tunnel Stable in Background</string>
+    <string name="perm_battery_desc">Disable battery optimization for PingHook so Xiaomi, Samsung, and Android power managers do not kill your active game tunnel mid-match.</string>
+    <string name="perm_vpn_title">Allow Local VPN Tunnel</string>
+    <string name="perm_vpn_desc">PingHook creates a local-only Android VPN interface to route DNS queries over encrypted DoH/DoT strictly for your selected game. No external proxy logs your traffic.</string>
+    <string name="allow_continue">Continue</string>
+    <string name="skip_for_now">Skip for now</string>
+    <string name="vpn_denied_message">VPN permission is required to activate the isolated game tunnel.</string>
+
+    <!-- Notification & About -->
+    <string name="notif_channel_name">PingHook Tunnel Status</string>
+    <string name="notif_channel_desc">Shows active game tunnel status and live ping latency</string>
+    <string name="notif_title">PingHook • %1$s</string>
+    <string name="notif_body">Active (%1$s) • %2$d ms</string>
+    <string name="notif_body_connecting">Connecting %1$s tunnel…</string>
+    <string name="privacy_policy_body">PingHook operates 100%% locally on your device. Your added games, DNS profiles, and settings are stored offline in Room Database and DataStore. No analytics, telemetry, or personal browsing data are collected or uploaded.</string>
+    <string name="about_us_body">PingHook helps gamers enjoy lower latency, steadier matches, and a smoother online experience. Created by Reza Zendehdel.</string>
+    <string name="about_tagline">Smoother matches, lower latency, built for gamers.</string>
+    <string name="about_creator_badge">CREATOR &amp; DEVELOPER</string>
+    <string name="about_creator_name">Reza Zendehdel</string>
+    <string name="about_creator_desc">This app is crafted by Reza Zendehdel with a clear goal: giving gamers a fast, clean, and reliable way to stabilize their connection without confusing setup.</string>
+    <string name="about_highlights_title">KEY HIGHLIGHTS</string>
+    <string name="about_feat_ping_title">Steadier Ping</string>
+    <string name="about_feat_ping_desc">Reduces sudden lag spikes and keeps match connections smooth and responsive.</string>
+    <string name="about_feat_game_title">Dedicated Per-Game Focus</string>
+    <string name="about_feat_game_desc">Applies optimization only to the games you choose without affecting other apps.</string>
+    <string name="about_feat_radar_title">Smart Region Radar</string>
+    <string name="about_feat_radar_desc">Checks server regions and routes in seconds so you always play on the fastest path.</string>
+    <string name="about_feat_privacy_title">Private &amp; Local</string>
+    <string name="about_feat_privacy_desc">No sign-up, no tracking, and all your preferences stay safely on your own device.</string>
+    <string name="about_pill_no_ads">Ad-Free</string>
+    <string name="about_pill_no_account">No Sign-Up</string>
+    <string name="about_pill_instant">One-Tap Boost</string>
+    <string name="about_footer_note">PingHook • Crafted by Reza Zendehdel</string>
+    <string name="back_cd">Back</string>
+    <string name="delete_cd">Delete</string>
+
+    <!-- New Pro Gaming & Anti-Sanction Features -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Mobile Data</string>
+    <string name="network_offline">Offline</string>
+    <string name="low_latency_badge">Low-Latency</string>
+
+    <string name="region_radar_title">Region Ping Radar</string>
+    <string name="region_radar_scan">Scan Regions</string>
+    <string name="region_radar_scanning">Scanning…</string>
+    <string name="region_best_tag">Best</string>
+    <string name="region_me_dubai">Middle East (Dubai)</string>
+    <string name="region_me_bahrain">Middle East (Bahrain)</string>
+    <string name="region_tr_istanbul">Turkey (Istanbul)</string>
+    <string name="region_eu_frankfurt">Europe (Frankfurt)</string>
+    <string name="region_asia_singapore">Asia (Singapore)</string>
+
+    <string name="race_dns_button">Race All DNS (Anti-Sanction)</string>
+    <string name="racing_dns">Testing anti-sanction &amp; speed…</string>
+    <string name="dns_unblocked">Unblocked</string>
+    <string name="dns_blocked">Filtered / Slow</string>
+    <string name="smart_split_dns">Smart Split-DNS</string>
+    <string name="smart_split_dns_desc">Routes game auth via Anti-Sanction DNS &amp; CDNs via fastest route</string>
+
+    <string name="game_relay_label">Gaming Relay (SOCKS5 / WG)</string>
+    <string name="relay_direct_only">Direct Split-DNS Tunnel</string>
+    <string name="relay_manager_title">Gaming Relay Manager</string>
+    <string name="relay_manager_subtitle">SOCKS5 &amp; WireGuard endpoints</string>
+    <string name="relay_count">%1$d saved</string>
+    <string name="relay_add_socks5">SOCKS5</string>
+    <string name="relay_import_wg">WireGuard</string>
+    <string name="relay_name_label">Relay Name</string>
+    <string name="relay_name_hint">e.g. Dubai Gaming</string>
+    <string name="relay_host_label">Host / IP</string>
+    <string name="relay_host_hint">185.10.20.30</string>
+    <string name="relay_port_label">Port</string>
+    <string name="relay_port_hint">1080</string>
+    <string name="relay_user_label">Username</string>
+    <string name="relay_user_hint">Optional</string>
+    <string name="relay_pass_label">Password</string>
+    <string name="relay_pass_hint">Optional</string>
+    <string name="relay_wg_label">WireGuard Config (.conf)</string>
+    <string name="relay_wg_paste_hint">Paste [Interface] &amp; [Peer] config…</string>
+    <string name="relay_add_button">Save Relay</string>
+    <string name="relay_test_btn">Test</string>
+    <string name="no_relays_yet">No gaming relays configured yet</string>
+
+    <string name="wifi_low_latency_title">Wi-Fi Low-Latency Lock</string>
+    <string name="wifi_low_latency_desc">Locks Wi-Fi radio to minimum jitter mode (Android 10–16)</string>
+    <string name="auto_network_switch_title">Auto-Switch on Network Change</string>
+    <string name="auto_network_switch_desc">Re-optimizes route when switching Wi-Fi &amp; Mobile Data</string>
+    <string name="quick_tile_title">Quick Settings Tile</string>
+    <string name="quick_tile_action">Add Tile</string>
+    <string name="quick_tile_added">Quick Settings tile added!</string>
+    <string name="quick_tile_already">Quick Settings tile is already available</string>
+    <string name="quick_tile_manual_hint">Swipe down the Android notification shade twice, tap Edit, and drag the PingHook tile to your active toggles.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PingHook</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_settings">设置</string>
+    <string name="search_added_games">搜索已添加的游戏…</string>
+    <string name="empty_games_title">尚未添加游戏</string>
+    <string name="empty_games_subtitle">点击 + 添加你的第一款游戏</string>
+    <string name="add_games_title">添加游戏</string>
+    <string name="filter_games_only">仅游戏</string>
+    <string name="filter_all_apps">全部应用</string>
+    <string name="save_selected_count">保存已选 (%1$d)</string>
+    <string name="test_ping">测试延迟</string>
+    <string name="start_tunnel_and_launch">启动加速通道并打开游戏</string>
+    <string name="connected_done_title">完成!</string>
+    <string name="launch_game">启动游戏</string>
+    <string name="back_to_home">返回首页</string>
+    <string name="settings_title">设置</string>
+    <string name="app_theme">应用主题</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="language_label">语言</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PingHook</string>
+    <string name="version_badge">v2.5 • Hızlı Tünel</string>
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="search_added_games">Eklenen oyunları ara…</string>
+    <string name="empty_games_title">Henüz oyun eklenmedi</string>
+    <string name="empty_games_subtitle">İlk oyununu eklemek için + simgesine dokun</string>
+    <string name="no_matching_games">Eşleşen oyun bulunamadı</string>
+    <string name="tunnel_active_banner">Tünel Aktif</string>
+    <string name="stop_tunnel">Durdur</string>
+    <string name="add_games_title">Oyun Ekle</string>
+    <string name="search_installed_apps">Yüklü uygulamaları ara…</string>
+    <string name="filter_games_only">Sadece Oyunlar</string>
+    <string name="filter_all_apps">Tüm Uygulamalar</string>
+    <string name="save_selected_count">Seçilenleri Kaydet (%1$d)</string>
+    <string name="test_ping">Ping Testi</string>
+    <string name="start_tunnel_and_launch">Tüneli Başlat ve Oyunu Aç</string>
+    <string name="connected_done_title">Tamamlandı!</string>
+    <string name="launch_game">Oyunu Başlat</string>
+    <string name="back_to_home">Ana Sayfaya Dön</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="section_appearance_language">GÖRÜNÜM VE DİL</string>
+    <string name="app_theme">Uygulama Teması</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_system">Sistem</string>
+    <string name="accent_color">Vurgu Rengi</string>
+    <string name="language_label">Dil</string>
+    <string name="section_tunnel_network">TÜNEL VE AĞ</string>
+    <string name="battery_optimization">Pil Optimizasyonu</string>
+    <string name="battery_unrestricted">Kısıtlanmamış</string>
+    <string name="battery_optimized">Kısıtlı</string>
+</resources>

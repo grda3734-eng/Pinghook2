@@ -1,0 +1,6 @@
+{
+  "name": "PingHook",
+  "description": "Gaming ping reducer and isolated per-app DoH/DoT DNS tunnel optimizer for Android",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
